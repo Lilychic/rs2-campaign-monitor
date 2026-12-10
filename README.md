@@ -35,7 +35,7 @@ The project code was developed entirely with AI assistance, with design directio
 - The WinUI 3 monitor officially supports Windows 11 25H2 x64 (build 26200) and later, with the Steam PC version of Revenge of the Seven. Earlier Windows versions are untested and outside support. The technical minimum OS is undetermined, and the monitor does not block startup based on the Windows build number.
 - UE4SS **3.0.1** or **4.0.0**, installed separately. The release package does not include UE4SS.
 - The source builds a single WinUI 3 project for .NET 11. The unpackaged `win-x64` publish folder includes both the .NET and Windows App SDK runtimes. Keep the whole application directory together, including DLLs, PRI resources and JSON files.
-- Source builds require a [.NET SDK](https://dotnet.microsoft.com/en-us/download/dotnet/11.0) that supports .NET 11. Previous development checks used Windows PowerShell 5.1 and SDK 11.0.100. Acceptance on a machine with neither the SDK nor the runtimes preinstalled is pending.
+- Source builds require a [.NET SDK](https://dotnet.microsoft.com/en-us/download/dotnet/11.0) that supports .NET 11. Previous development checks used Windows PowerShell 5.1 and SDK 11.0.100. Execution on a machine with neither the SDK nor the required runtimes preinstalled has not been verified.
 - `scripts/Build.ps1` and `scripts/Run.ps1` officially support stable PowerShell 7.6 LTS and later. On Windows PowerShell 5.1, PowerShell versions below 7.6 or any prerelease version, they warn and continue. Compatibility with unsupported shells is not guaranteed. In an isolated development test with PowerShell 7.6.11 and .NET SDK 11.0.100, product Publish and SelfTest passed, with configuration preservation and previous-distribution backup confirmed. Additional warning and recovery-gate checks passed, as did launcher shell-selection and exit-code checks using a stub Run.ps1.
 - The x64 build requires an x86-64-v2 processor and an OS supported by [.NET 11](https://github.com/dotnet/core/blob/main/release-notes/11.0/supported-os.md).
 
@@ -57,7 +57,7 @@ The standard UE4SS 3.0.1 and 4.0.0 installation layouts described below are supp
    | 4.0.0 | `Game/Binaries/Win64/ue4ss/Mods` |
 
 3. Add `RS2ConsoleProbe : 1` to the corresponding `Mods/mods.txt`, preserving its existing entries and other mods. Enable logging to `UE4SS.log`. If upgrading from the prototype, keep `RS2GenerationDebug : 0`; do not enable both readers.
-4. If a prebuilt Windows package is available from this fork's [Releases](https://github.com/Lilychic/rs2-campaign-monitor/releases), extract the entire archive into any writable folder and start `RS2Monitor.exe` directly. The planned self-contained 2.0.0 release requires neither PowerShell nor a .NET SDK for ordinary use. Otherwise, build from source as described below. Use the monitor and reader supplied by the same revision.
+4. If a prebuilt Windows package is available from this fork's [Releases](https://github.com/Lilychic/rs2-campaign-monitor/releases), extract the entire archive into any writable folder and start `RS2Monitor.exe` directly. The self-contained 2.0.0 distribution requires neither PowerShell nor a .NET SDK for ordinary use. Otherwise, build from source as described below. Use the monitor and reader supplied by the same revision.
 5. Select the installation root containing `Game`, such as the `Romancing SaGa 2 RotS` folder. Do not select `Win64` or the executable itself.
 6. Start or restart the game, load a save and press **F6**. The monitor will show the captured values.
 
@@ -69,7 +69,7 @@ Installation and configuration do not edit campaign values. Existing mods and ga
 
 ### Clone or download the source
 
-Clone the repository into a writable local directory, or use **Code → Download ZIP** on GitHub. For the WinUI 3 build, select a revision that contains the migration. Acceptance is in progress.
+Clone the repository into a writable local directory, or use **Code → Download ZIP** on GitHub. The WinUI 3 migration has been merged into main.
 
 ```powershell
 git clone https://github.com/Lilychic/rs2-campaign-monitor.git
@@ -212,7 +212,7 @@ Diagnostic launch options: `--demo`, `--log <path>` and `--file <path>`. Normal 
 
 ## Distribution scope
 
-The planned 2.0.0 release ZIP will contain the prebuilt self-contained application and the documents and assets players need. The source, `Build.ps1`, `Run.ps1` and `Start Monitor.cmd` are unnecessary in that ZIP. The exact contents, final in-game acceptance and verification of the official ZIP are pending.
+The 2.0.0 release package is designed to contain the prebuilt self-contained application, the matching Lua reader, and user documents and assets. Source files and source-build launchers are distributed separately.
 
 Source and mod code use the included MIT license. The project supplies the companion, its Lua reader and the reduced metadata index needed at runtime. The application folder also contains the .NET and Windows App SDK runtime components, which retain their respective licenses and notices. The project excludes game assets, cooked Blueprints, extracted localization tables, object dumps, saves, personal captures and investigation tools. Game names and identifiers belong to their respective owners. This is an unofficial project, not affiliated with the game developer, publisher or UE4SS project.
 

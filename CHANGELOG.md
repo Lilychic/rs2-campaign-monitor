@@ -2,9 +2,9 @@
 
 **English** | [日本語](CHANGELOG_ja.md)
 
-## 2.0.0 (Unreleased)
+## 2.0.0
 
-### Implemented on the development branch
+### Changes
 
 - Set the supported OS to Windows 11 25H2 x64 (build 26200) and later. Earlier versions are untested and outside support. The technical minimum OS remains undetermined.
 - The source build and launch scripts support stable PowerShell 7.6 LTS and later. Other versions receive a warning and execution continues. The source launcher prefers `pwsh.exe` and falls back to Windows PowerShell only if `pwsh.exe` is absent.
@@ -21,9 +21,9 @@
 
 In an isolated development test with PowerShell 7.6.11 and .NET SDK 11.0.100, product Publish and SelfTest passed, with configuration preservation and previous-distribution backup confirmed. Additional warning and recovery-gate checks passed, as did launcher shell-selection and exit-code checks using a stub Run.ps1.
 
-### Pending acceptance
+### Final validation and limitations
 
-A clean build from the final committed revision, independent acceptance, a run without preinstalled SDK or runtimes, normal GUI acceptance of the final candidate, final in-game acceptance and official release ZIP verification remain open. The planned ZIP contains the prebuilt self-contained product and user documents and assets. Its exact contents remain open. The migration awaits acceptance, merge and release.
+The committed WinUI 3 candidate passed independent code review and follow-up fixes, a clean build and built-in SelfTest, GUI acceptance, and in-game integration testing with UE4SS 3.0.1. The migration was merged into main with the verified source tree preserved. Execution on a machine with neither the SDK nor the required runtimes preinstalled has not been verified. Environment-specific startup issues will be investigated as reported.
 
 ## 1.1.1
 
