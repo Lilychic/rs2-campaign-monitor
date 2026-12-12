@@ -6,7 +6,7 @@ internal sealed record MonitorConfig(string GameDirectory = "");
 
 internal static class Configuration
 {
-    public static string FilePath => Path.Combine(AppContext.BaseDirectory, "config.json");
+    public static string FilePath => DistributionPaths.Config;
     public static MonitorConfig Load(string path, out string? error)
     {
         error = null;

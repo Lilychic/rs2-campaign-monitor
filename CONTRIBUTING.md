@@ -223,7 +223,7 @@ Run the product build from the repository root.
 pwsh -NoProfile -File .\scripts\Build.ps1
 ```
 
-The script publishes the self-contained application to a staging directory and runs its `--self-test` there before switching `dist`. SelfTest runs on the WinUI thread and exercises real Setup and Monitor views with temporary test data.
+The script keeps the raw framework-dependent publish output in `publish`, assembles the distribution in `staging`, and runs the staged AppHost with `--self-test` before switching `dist`. The build machine must have the shared runtime prerequisites listed in the README installed to execute the staged SelfTest. SelfTest runs on the WinUI thread and exercises real Setup and Monitor views with temporary test data.
 
 Changes involving game behavior, UE4SS integration, Lua execution or performance may require additional in-game validation.
 

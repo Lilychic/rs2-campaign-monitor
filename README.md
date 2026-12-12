@@ -6,9 +6,9 @@ A local, read-only companion for **Romancing SaGa 2: Revenge of the Seven**, aim
 
 This repository is a fork of [Galahaddruid/rs2-campaign-monitor](https://github.com/Galahaddruid/rs2-campaign-monitor), maintained by Lilychic. The initial compatibility update adds support for UE4SS 4.0.0 while retaining support for UE4SS 3.0.1, together with improved build identification and log diagnostics.
 
-*Earlier Windows Forms version.*
+*WinUI 3 monitor in demo mode (simulated values).*
 
-![Windows Forms monitor showing battle counts, Jump Points and tracked quest information](docs/images/RS2_Campaign_Monitor.png)
+![WinUI 3 monitor showing battle counts, Jump Points and tracked quest information](docs/images/RS2_Campaign_Monitor.png)
 
 ## Why this project exists
 
@@ -33,35 +33,39 @@ The project code was developed entirely with AI assistance, with design directio
 ## Requirements
 
 - The WinUI 3 monitor officially supports Windows 11 25H2 x64 (build 26200) and later, with the Steam PC version of Revenge of the Seven. Earlier Windows versions are untested and outside support. The technical minimum OS is undetermined, and the monitor does not block startup based on the Windows build number.
-- UE4SS **3.0.1** or **4.0.0**, installed separately. The release package does not include UE4SS.
-- The source builds a single WinUI 3 project for .NET 11. The unpackaged `win-x64` publish folder includes both the .NET and Windows App SDK runtimes. Keep the whole application directory together, including DLLs, PRI resources and JSON files.
-- Source builds require a [.NET SDK](https://dotnet.microsoft.com/en-us/download/dotnet/11.0) that supports .NET 11. Previous development checks used Windows PowerShell 5.1 and SDK 11.0.100. Execution on a machine with neither the SDK nor the required runtimes preinstalled has not been verified.
+- Official UE4SS **4.0.0**, installed separately, is the primary target. Official **3.0.1** is a secondary support target; derivative builds are outside scope. The release package does not include UE4SS.
+- The monitor is an unpackaged, framework-dependent WinUI 3 application targeting .NET 11 and Windows App SDK 2.7. Install the [.NET 11 Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/11.0), [Windows App Runtime 2.7 (x64)](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads), and the [Microsoft Visual C++ Redistributable (x64)](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) before running it. Keep the entire application directory together.
+- Source builds additionally require a [.NET 11 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/11.0). The staged SelfTest also requires the shared runtimes listed above. Development builds were verified with SDK 11.0.100. A prior framework-dependent build was manually tested in a runtime-only VM without a .NET SDK; missing-runtime prompts and normal Setup startup after runtime installation were confirmed. The final candidate was subsequently smoke-tested with UE4SS 4.0.0 on the development PC.
 - `scripts/Build.ps1` and `scripts/Run.ps1` officially support stable PowerShell 7.6 LTS and later. On Windows PowerShell 5.1, PowerShell versions below 7.6 or any prerelease version, they warn and continue. Compatibility with unsupported shells is not guaranteed. In an isolated development test with PowerShell 7.6.11 and .NET SDK 11.0.100, product Publish and SelfTest passed, with configuration preservation and previous-distribution backup confirmed. Additional warning and recovery-gate checks passed, as did launcher shell-selection and exit-code checks using a stub Run.ps1.
 - The x64 build requires an x86-64-v2 processor and an OS supported by [.NET 11](https://github.com/dotnet/core/blob/main/release-notes/11.0/supported-os.md).
 
-The standard UE4SS 3.0.1 and 4.0.0 installation layouts described below are supported. Other loader versions, custom layouts, platforms and game editions are not verified.
+The standard UE4SS 4.0.0 and 3.0.1 installation layouts described below are supported by the implementation. Final-candidate in-game acceptance was performed with official 4.0.0; equivalent final-candidate testing with 3.0.1 is not claimed. Other loader versions, custom layouts, platforms and game editions are not verified.
 
 ## Installation
 
 1. Install one of the following UE4SS versions, following its official instructions:
-   - [UE4SS 3.0.1](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v3.0.1)
-   - [UE4SS 4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)
+   - [UE4SS 4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (primary target)
+   - [UE4SS 3.0.1](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v3.0.1) (secondary support)
 
    Unreal Editor and Blueprint UI tools are not required.
 
-2. Copy the supplied `mod/RS2ConsoleProbe` folder into the appropriate UE4SS `Mods` directory:
+2. Before using or redistributing a prebuilt package, read and agree to the applicable [third-party terms](THIRD-PARTY-TERMS.md). If you do not agree, do not use or redistribute the binary package containing the affected components. See [third-party notices](THIRD-PARTY-NOTICES.md). If a prebuilt Windows package is available from this fork's [Releases](https://github.com/Lilychic/rs2-campaign-monitor/releases), extract the entire archive into any writable folder and start `RS2Monitor.exe` directly. The framework-dependent 2.0.0 distribution requires the shared runtimes listed above, but neither PowerShell nor a .NET SDK for ordinary use. Otherwise, build from source as described below. Use the monitor and reader supplied by the same revision.
+3. Select the installation root containing `Game`, such as the `Romancing SaGa 2 RotS` folder. Do not select `Win64` or the executable itself.
+4. Close the game. In Setup, select the game folder and choose **Install** for Console Probe. Review the destination and confirm. For manual installation, copy the supplied `mod/RS2ConsoleProbe` folder into the appropriate UE4SS directory:
 
    | UE4SS version | Destination |
    | --- | --- |
    | 3.0.1 | `Game/Binaries/Win64/Mods` |
    | 4.0.0 | `Game/Binaries/Win64/ue4ss/Mods` |
 
-3. Add `RS2ConsoleProbe : 1` to the corresponding `Mods/mods.txt`, preserving its existing entries and other mods. Enable logging to `UE4SS.log`. If upgrading from the prototype, keep `RS2GenerationDebug : 0`; do not enable both readers.
-4. If a prebuilt Windows package is available from this fork's [Releases](https://github.com/Lilychic/rs2-campaign-monitor/releases), extract the entire archive into any writable folder and start `RS2Monitor.exe` directly. The self-contained 2.0.0 distribution requires neither PowerShell nor a .NET SDK for ordinary use. Otherwise, build from source as described below. Use the monitor and reader supplied by the same revision.
-5. Select the installation root containing `Game`, such as the `Romancing SaGa 2 RotS` folder. Do not select `Win64` or the executable itself.
+5. For manual installation, add `RS2ConsoleProbe : 1` to the corresponding `Mods/mods.txt`, preserving its existing entries and other mods. Setup manages this entry when you choose Install. Enable logging to `UE4SS.log` in UE4SS. If upgrading from the prototype, keep `RS2GenerationDebug : 0`.
 6. Start or restart the game, load a save and press **F6**. The monitor will show the captured values.
 
 The monitor detects the nested UE4SS layout by checking for `ue4ss/UE4SS.dll` under `Win64`. The reader mod discovers its own location; no edits to Lua paths or directory links are required.
+
+Use **Change** in the monitor to return to Setup. **Update** restores missing or recognized older scripts and enables Console Probe. **Uninstall** removes the recognized scripts and its load-order entry. Setup displays the reason when it encounters an ambiguous layout, activation conflict or unknown asset. It reports the observed UE4SS settings and log presence separately. To check actual output, load a save and request a capture.
+
+Each confirmed change saves the prior scripts and load order under `Game/Binaries/Win64/RS2Monitor-ConsoleProbe-backups`. If Setup reports an interrupted operation, close the game and monitor. Open the backup named in `pending.txt`. Compare each file with the before/after SHA-256 values in `plan.txt` (a dash means absent). Restore verified originals from `before`, preserving external edits for manual reconciliation. Remove newly installed files only after identifying them by their after hashes. Check the directory and activation state before clearing `pending.txt` and refreshing Setup.
 
 Use only one UE4SS installation layout at a time. Remove obsolete loader files when switching versions, following the loader's instructions.
 
@@ -75,11 +79,11 @@ Clone the repository into a writable local directory, or use **Code → Download
 git clone https://github.com/Lilychic/rs2-campaign-monitor.git
 ```
 
-At the repository root, run **Start Monitor.cmd**. In a source checkout it calls `scripts/Run.ps1` with `pwsh.exe`, using Windows PowerShell only if `pwsh.exe` cannot be found. If `dist/RS2Monitor.exe` is missing, Run calls the build script first. On later launches it checks the existing distribution and starts it without rebuilding. This includes a complete Windows Forms `dist`. Updating the source alone keeps that version in use. Run the [build command](#building-and-testing) explicitly to replace it with the WinUI 3 build.
+At the repository root, run **Start Monitor.cmd**. In a source checkout it calls `scripts/Run.ps1` with `pwsh.exe`, using Windows PowerShell only if `pwsh.exe` cannot be found. If `dist` is missing, Run calls the build script first. On later launches it checks the existing distribution and starts it without rebuilding. Run rejects incomplete distributions and older flat layouts. Run the [build command](#building-and-testing) explicitly to migrate while preserving the configuration and previous distribution.
 
-In the existing binary layout, the same launcher starts `app/RS2Monitor.exe` directly when present.
+Start a built distribution with the `RS2Monitor.exe` at its root.
 
-Install UE4SS and copy the `mod` folder's reader as described above. The source archive does not contain a precompiled executable.
+Install UE4SS manually and install Console Probe as described above. The source archive does not contain a precompiled executable.
 
 
 ## Compatibility and crashes
@@ -169,23 +173,23 @@ The optimized reader caches object paths and translated titles, not Unreal objec
 
 ## Building and testing
 
-From the repository root, build a self-contained release and run its self-tests:
+From the repository root, build a framework-dependent release and run its self-tests:
 
 ```powershell
 pwsh -NoProfile -ExecutionPolicy Bypass -File "scripts/Build.ps1"
 ```
 
-Use ordinary local paths for the checkout, `artifacts` and `dist`. Build and Run reject reparse points in the paths they check, including junctions and symbolic links. Close the monitor before rebuilding. The script publishes into an empty `artifacts/build-<id>/publish` folder, checks the required files and runs the staged executable with `--self-test`. The existing `dist` stays in place through these checks. After SelfTest succeeds, Build copies the existing `dist/config.json` byte for byte and verifies its SHA-256. If the file is absent, it initializes the new configuration from `config.example.json`.
+Use ordinary local paths for the checkout, `artifacts` and `dist`. Build and Run reject reparse points in the paths they check, including junctions and symbolic links. Close the monitor before rebuilding. The SDK writes its raw output to `artifacts/build-<id>/publish`. Build assembles the distribution in the sibling `staging` folder. Its root contains the relative AppHost and `RS2Monitor.pri`, `app` holds the managed application and its dependencies, and `data` holds `quest-event-index.json`. Build checks this layout and runs `staging/RS2Monitor.exe --self-test` from a separate working directory. The existing `dist` stays in place through these checks. After SelfTest succeeds, Build copies the existing `dist/config.json` byte for byte and verifies its SHA-256. If the file is absent, it initializes the new configuration from `app/config.example.json`.
 
-Build moves the entire old `dist`, including any extra user files, to `artifacts/build-<id>/previous-dist`. It then moves the verified publish folder to `dist`, rechecks its files and configuration, and reports `Ready`. Backups and failed build outputs accumulate under `artifacts`. The current distribution is about 241 MiB and its size can change. There is no automatic cleanup. Keep all artifacts while a marker is unresolved. After recovery, remove only build directories whose backups and diagnostics you no longer need.
+Build moves the entire old `dist`, including any extra user files, to `artifacts/build-<id>/previous-dist`. It then moves the verified staging folder to `dist`, rechecks its files and configuration, and reports `Ready`. Backups and failed build outputs accumulate under `artifacts`. The current distribution is about 38.35 MiB and its size can change. There is no automatic cleanup. Keep all artifacts while a marker is unresolved. After recovery, remove only build directories whose backups and diagnostics you no longer need.
 
 SelfTest has a 120-second limit. On timeout, Build fails even if the child subsequently exits with code 0. Build attempts to terminate that child and waits up to 10 seconds to confirm its exit. The error gives the exit status and the build's `self-test-temp` directory. If SelfTest recorded an exception, look there for `rs2-test-<GUID>/capture.json.failure.txt`.
 
 If `artifacts/build.pending` exists, source launch and rebuild are blocked. Build keeps the marker if it cannot confirm whether SelfTest started or exited, or if the switch began and final verification failed. Keep the marker in place during recovery.
 
 1. Check the build PID in the marker and whether the staged SelfTest is still running. A missing PID or matching file count alone cannot establish safety.
-2. Inspect the listed `dist`, staging (`publish`) and `previous-dist` paths. Identify which directories exist and which distribution is complete, including its executable, runtime, resources and data. Compare against a known-good copy where available.
-3. Check each copy of `config.json` against the expected settings using SHA-256 or a trusted backup. For a first build without prior settings, compare with `config.example.json`. If distribution integrity or configuration preservation is uncertain, keep the marker and recover manually from a verified copy. Clear the marker only after confirming the build and its child have stopped and `dist` contains the complete intended distribution and configuration.
+2. Inspect the listed `dist`, staging (`staging`) and `previous-dist` paths. Identify which directories exist and which distribution is complete, including its executable, application-local dependencies, resources and data. For a framework-dependent distribution, inspect the runtimeconfig.json and deps.json requirements and verify the shared runtime prerequisites. An older flat backup will be rejected by the current source launcher; after completing the recovery procedure below, explicitly run the build script to migrate it while preserving the configuration and previous distribution. Compare against a known-good copy where available.
+3. Check each copy of `config.json` against the expected settings using SHA-256 or a trusted backup. For a first build without prior settings, compare with `app/config.example.json`. If distribution integrity or configuration preservation is uncertain, keep the marker and recover manually from a verified copy. Clear the marker only after confirming the build and its child have stopped and `dist` contains the complete intended distribution and configuration.
 
 After changing Lua files, copy them to the installed reader with the game closed.
 
@@ -212,9 +216,9 @@ Diagnostic launch options: `--demo`, `--log <path>` and `--file <path>`. Normal 
 
 ## Distribution scope
 
-The 2.0.0 release package is designed to contain the prebuilt self-contained application, the matching Lua reader, and user documents and assets. Source files and source-build launchers are distributed separately.
+The 2.0.0 release package is designed to contain the prebuilt framework-dependent application, the matching Lua reader, and user documents and assets. Source files and source-build launchers are distributed separately.
 
-Source and mod code use the included MIT license. The project supplies the companion, its Lua reader and the reduced metadata index needed at runtime. The application folder also contains the .NET and Windows App SDK runtime components, which retain their respective licenses and notices. The project excludes game assets, cooked Blueprints, extracted localization tables, object dumps, saves, personal captures and investigation tools. Game names and identifiers belong to their respective owners. This is an unofficial project, not affiliated with the game developer, publisher or UE4SS project.
+Source and mod code use the included [MIT license](LICENSE). Copyright (c) 2026 RS2 Campaign Monitor contributors. The MIT license does not replace the separate terms for bundled third-party binaries. The project supplies the companion, its Lua reader and the reduced metadata index needed at runtime. The application folder contains application-local SDK projections, bootstrapper files and other required dependencies, which retain their respective licenses and notices. The shared .NET and Windows App Runtime installations are separate prerequisites. The project excludes game assets, cooked Blueprints, extracted localization tables, object dumps, saves, personal captures and investigation tools. Game names and identifiers belong to their respective owners. This is an unofficial project, not affiliated with the game developer, publisher or UE4SS project.
 
 ## Repository layout and future work
 
@@ -225,7 +229,7 @@ scripts/             Build and launch helpers
 tools/ue4ss/          UE4SS development environment management
 tools/repository/     Repository maintenance tools
 docs/ROADMAP.md       Planned features and generation-counter research
-Start Monitor.cmd    Source and legacy binary launcher
+Start Monitor.cmd    Source launcher
 ```
 
 ### Development tools

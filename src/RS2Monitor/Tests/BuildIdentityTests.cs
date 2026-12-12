@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Reflection;
+using System.Reflection.PortableExecutable;
 using System.Text.RegularExpressions;
 using static RS2Monitor.TestAssert;
 
@@ -19,6 +20,15 @@ internal static class BuildIdentityTests
             ?? throw new Exception("Missing informational version");
         Check(!string.IsNullOrEmpty(informationalVersion));
         Check(informationalVersion == FileVersionInfo.GetVersionInfo(identityAssembly.Location).ProductVersion);
+
+        var host = Environment.ProcessPath;
+        if (host is not null && Path.GetFileName(host).Equals("RS2Monitor.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            Check(informationalVersion == FileVersionInfo.GetVersionInfo(host).ProductVersion);
+            using var file = File.OpenRead(host);
+            using var pe = new PEReader(file);
+            Check(pe.PEHeaders.PEHeader?.Subsystem == Subsystem.WindowsGui);
+        }
 
         var identityParts = informationalVersion.Split('+', 2);
         Check(BuildIdentity.Version == identityParts[0]);

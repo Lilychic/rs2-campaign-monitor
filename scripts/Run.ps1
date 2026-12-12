@@ -18,14 +18,14 @@ try {
     Assert-DirectoryChain $root
     [void](Test-PlainPath $artifacts $true)
     Assert-NoPendingBuild $marker
-    if (-not (Test-PlainPath $dist $true) -or -not (Test-PlainPath $exe $false)) {
+    if (-not (Test-PlainPath $dist $true)) {
         # A synchronous script call on this thread can re-enter the repository mutex.
         & $buildScript -PowerShellSupportChecked
         if (-not $?) { throw 'Build did not complete. The monitor was not started.' }
     }
     [void](Test-PlainPath $artifacts $true)
     Assert-NoPendingBuild $marker
-    Assert-Distribution $dist -AllowLegacy
+    Assert-Distribution $dist
     Start-Process -FilePath $exe -WorkingDirectory $dist -WindowStyle Normal
 } finally {
     $gate.ReleaseMutex()

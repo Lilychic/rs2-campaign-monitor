@@ -223,7 +223,7 @@ Japanese:
 pwsh -NoProfile -File .\scripts\Build.ps1
 ```
 
-このスクリプトは作業ディレクトリに自己完結型アプリケーションをPublishし、そこで `--self-test` を実行してから `dist` を切り替えます。SelfTestはWinUIのUIスレッド上で実行され、一時テストデータを使って実際のセットアップ画面とMonitor画面を検証します。
+このスクリプトはフレームワーク依存型の生の出力を `publish` に残し、`staging` に配布候補を組み立てます。配布候補の相対AppHostで `--self-test` を実行してから `dist` を切り替えます。ステージング先のSelfTestを実行するには、ビルド環境にもREADME記載の共有ランタイムが必要です。SelfTestはWinUIのUIスレッド上で実行され、一時テストデータを使って実際のセットアップ画面とMonitor画面を検証します。
 
 ゲーム内の挙動、UE4SSとの連携、Luaの実行、パフォーマンスに関係する変更については、追加のゲーム内検証が必要になる場合があります。
 

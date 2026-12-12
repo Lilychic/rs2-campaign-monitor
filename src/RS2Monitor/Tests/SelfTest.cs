@@ -21,6 +21,7 @@ internal static class SelfTest
         try
         {
             BuildIdentityTests.Run();
+            ConsoleProbeTests.Run(testDirectory);
             window = new MainWindow(Path.Combine(testDirectory, "config.json"));
             window.Closed += (_, _) => closed = true;
             TestAssert.Check(window.DispatcherQueue.HasThreadAccess);

@@ -7,8 +7,8 @@
     <UseWinUI>true</UseWinUI>
     <EnableMsixTooling>true</EnableMsixTooling>
     <WindowsPackageType>None</WindowsPackageType>
-    <SelfContained>true</SelfContained>
-    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>false</SelfContained>
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
     <PublishSingleFile>false</PublishSingleFile>
     <PublishTrimmed>false</PublishTrimmed>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -16,13 +16,30 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Version>2.0.0</Version>
+    <Copyright>Copyright (c) 2026 RS2 Campaign Monitor contributors</Copyright>
     <BuildWorkingTreeState Condition="'$(BuildWorkingTreeState)' == ''">unknown</BuildWorkingTreeState>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.0" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.9457" />
     <AssemblyMetadata Include="WorkingTreeState" Value="$(BuildWorkingTreeState)" />
-    <None Update="quest-event-index.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="quest-event-index.json" TargetPath="data\quest-event-index.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="config.example.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <ProbeScript Include="main.lua;rs2_common_paths.lua;rs2_console_probe.lua;rs2_export_investigation.lua;rs2_export_quests.lua" />
+    <None Include="@(ProbeScript->'..\..\mod\RS2ConsoleProbe\scripts\%(Identity)')"
+          Link="mod\RS2ConsoleProbe\scripts\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- Build.ps1 supplies a fresh destination outside the ordinary SDK publish output. -->
+  <Target Name="CreateDistributionAppHost" AfterTargets="Publish"
+          DependsOnTargets="_GetAppHostPaths;_GetAppHostCreationConfiguration"
+          Condition="'$(DistributionAppHostPath)' != ''">
+    <CreateAppHost AppHostSourcePath="$(AppHostSourcePath)"
+                   AppHostDestinationPath="$(DistributionAppHostPath)"
+                   AppBinaryName="app\RS2Monitor.dll"
+                   IntermediateAssembly="$(PublishDir)\RS2Monitor.exe"
+                   WindowsGraphicalUserInterface="$(_UseWindowsGraphicalUserInterface)"
+                   DisableCetCompat="$(_DisableCetCompat)" />
+  </Target>
 </Project>

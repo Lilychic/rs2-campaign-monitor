@@ -10,6 +10,16 @@ internal static class ConfigurationTests
     public static async Task RunAsync(string temp, MainWindow window)
     {
         static void Check(bool condition) { if (!condition) throw new Exception("Configuration test failed"); }
+        // The staged SelfTest runs from a separate working directory.
+        if (Environment.ProcessPath is string host && Path.GetFileName(host).Equals("RS2Monitor.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            var rootDirectory = Path.GetDirectoryName(host)!;
+            Check(string.Equals(Configuration.FilePath, Path.Combine(rootDirectory, "config.json"), StringComparison.OrdinalIgnoreCase));
+            Check(string.Equals(DistributionPaths.ConsoleProbeScripts, Path.Combine(rootDirectory, "mod", "RS2ConsoleProbe", "scripts"),
+                StringComparison.OrdinalIgnoreCase));
+            Check(string.Equals(DistributionPaths.QuestEventIndex,
+                Path.Combine(rootDirectory, "data", "quest-event-index.json"), StringComparison.OrdinalIgnoreCase));
+        }
         var configPath = Path.Combine(temp, "config.json");
         Check(Configuration.Load(configPath, out var error).GameDirectory == "" && error is null);
         Check(!Configuration.Validate("", out _, out _));
@@ -67,6 +77,8 @@ internal static class ConfigurationTests
         var folder = SelfTest.Control<TextBox>(setup, "FolderBox");
         Check(folder.Text == normalized);
         folder.Text = "";
+        Check(!SelfTest.Control<Button>(setup, "InstallButton").IsEnabled &&
+            !SelfTest.Control<Button>(setup, "UpdateButton").IsEnabled && !SelfTest.Control<Button>(setup, "UninstallButton").IsEnabled);
         var save = SelfTest.Control<Button>(setup, "SaveButton");
         await SelfTest.InvokeAsync(save);
         Check(window.Content == setup && SelfTest.Control<TextBlock>(setup, "StatusText").Text ==

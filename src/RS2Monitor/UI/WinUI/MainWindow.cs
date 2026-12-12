@@ -17,6 +17,14 @@ internal sealed partial class MainWindow : Window
         this.configPath = configPath;
         Transparency = new WindowTransparency(this);
         presenter = (OverlappedPresenter)AppWindow.Presenter;
+        AppWindow.Closing += (_, args) =>
+        {
+            if (Content is SetupView { IsApplying: true } setup)
+            {
+                args.Cancel = true;
+                setup.NotifyCloseDeferred();
+            }
+        };
         Closed += (_, _) => StopMonitor();
     }
 

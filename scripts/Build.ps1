@@ -57,29 +57,139 @@ function Enter-MonitorGate([string]$Root) {
     }
 }
 
-function Assert-Distribution([string]$Directory, [switch]$AllowLegacy) {
+function Assert-Distribution([string]$Directory) {
     Assert-PlainTree $Directory
-    $required = @(
-        'RS2Monitor.exe', 'RS2Monitor.dll', 'RS2Monitor.deps.json', 'RS2Monitor.runtimeconfig.json',
-        'quest-event-index.json', 'config.example.json', 'hostfxr.dll', 'hostpolicy.dll',
-        'coreclr.dll', 'clrjit.dll', 'System.Private.CoreLib.dll'
+
+    $app = Join-Path $Directory 'app'
+    $runtimePath = Join-Path $app 'RS2Monitor.runtimeconfig.json'
+    if (-not (Test-PlainPath $runtimePath $false)) {
+        throw "Missing runtime configuration: $runtimePath"
+    }
+
+    $runtime = [IO.File]::ReadAllText($runtimePath) | ConvertFrom-Json
+    $options = $runtime.runtimeOptions
+
+    if ($options.includedFrameworks) {
+        throw 'This distribution is not framework-dependent. Run scripts/Build.ps1 explicitly to migrate.'
+    }
+
+    $frameworks = @(
+        $options.framework
+        $options.frameworks
+    ) | Where-Object { $_ }
+
+    if (@($frameworks).Count -ne 1 -or
+        $frameworks.name -ne 'Microsoft.NETCore.App' -or
+        $frameworks.version -notmatch '^11\.') {
+        throw 'Expected a framework-dependent .NET 11 distribution.'
+    }
+
+    $appAssets = @(
+        'RS2Monitor.dll',
+        'RS2Monitor.deps.json', 'RS2Monitor.runtimeconfig.json',
+        'config.example.json', 'WinRT.Runtime.dll',
+        'Microsoft.Windows.SDK.NET.dll', 'Microsoft.WinUI.dll',
+        'Microsoft.WindowsAppRuntime.Bootstrap.dll',
+        'Microsoft.WindowsAppRuntime.Bootstrap.Net.dll',
+        'Microsoft.Web.WebView2.Core.dll'
     )
-    # A complete, previously published WinForms dist can still be launched explicitly via Run.
-    $legacy = $false
-    if ($AllowLegacy -and (Test-PlainPath (Join-Path $Directory 'System.Windows.Forms.dll') $false)) {
-        $runtime = [IO.File]::ReadAllText((Join-Path $Directory 'RS2Monitor.runtimeconfig.json')) | ConvertFrom-Json
-        $legacy = @($runtime.runtimeOptions.includedFrameworks.name) -contains 'Microsoft.WindowsDesktop.App'
+
+    # The win-x64 publish flattens these managed and native dependency
+    # assets into the application directory.
+    $depsPath = Join-Path $app 'RS2Monitor.deps.json'
+    if (-not (Test-PlainPath $depsPath $false)) {
+        throw "Missing dependency configuration: $depsPath"
     }
-    if ($legacy) {
-        $required += 'System.Windows.Forms.dll'
-    } else {
-        $required += @('RS2Monitor.pri', 'WinRT.Runtime.dll', 'Microsoft.WinUI.dll', 'Microsoft.ui.xaml.dll',
-            'Microsoft.WindowsAppRuntime.dll', 'Microsoft.WindowsAppRuntime.pri', 'Microsoft.UI.Xaml.Controls.pri')
+
+    $deps = [IO.File]::ReadAllText($depsPath) | ConvertFrom-Json
+    $targetName = $deps.runtimeTarget.name
+    if (-not $targetName -or $targetName -notmatch '/win-x64$') {
+        throw 'Expected win-x64 dependency target.'
     }
-    foreach ($name in $required) {
-        $file = Join-Path $Directory $name
-        if (-not (Test-PlainPath $file $false) -or ([IO.FileInfo]::new($file)).Length -eq 0) {
+
+    $target = $deps.targets.PSObject.Properties[$targetName]
+    if ($null -eq $target) {
+        throw 'Missing runtime dependency target.'
+    }
+
+    foreach ($library in $target.Value.PSObject.Properties) {
+        foreach ($kind in @('runtime', 'native')) {
+            $assets = $library.Value.PSObject.Properties[$kind]
+            if ($null -ne $assets) {
+                foreach ($asset in $assets.Value.PSObject.Properties) {
+                    $name = [IO.Path]::GetFileName($asset.Name)
+                    if ($name -and $name -ne '_._') {
+                        $appAssets += $name
+                    }
+                }
+            }
+        }
+    }
+
+    $required = @('RS2Monitor.exe', 'RS2Monitor.pri', 'data\quest-event-index.json')
+    $probeNames = @('main.lua', 'rs2_common_paths.lua', 'rs2_console_probe.lua',
+        'rs2_export_investigation.lua', 'rs2_export_quests.lua')
+    $probeRelative = 'mod\RS2ConsoleProbe\scripts'
+    foreach ($name in $probeNames) { $required += "$probeRelative\$name" }
+    foreach ($name in ($appAssets | Sort-Object -Unique)) {
+        $required += "app\$name"
+    }
+    $locations = @{}
+    foreach ($relativePath in $required) {
+        $file = Join-Path $Directory $relativePath
+        if (-not (Test-PlainPath $file $false) -or
+            ([IO.FileInfo]::new($file)).Length -eq 0) {
             throw "Missing or empty distribution asset: $file"
+        }
+        $locations[[IO.Path]::GetFileName($file)] = [IO.Path]::GetFullPath($file)
+    }
+    $probeSource = Join-Path ([IO.Directory]::GetParent($PSScriptRoot).FullName) $probeRelative
+    Assert-DirectoryChain $probeSource
+    foreach ($name in $probeNames) {
+        $sourceFile = Join-Path $probeSource $name
+        if (-not (Test-PlainPath $sourceFile $false)) { throw "Missing probe source: $sourceFile" }
+        $expected = [IO.File]::ReadAllBytes($sourceFile)
+        $actual = [IO.File]::ReadAllBytes($locations[$name])
+        if (-not [Collections.StructuralComparisons]::StructuralEqualityComparer.Equals($expected, $actual)) {
+            throw "Console Probe content mismatch: $name"
+        }
+    }
+    foreach ($branch in @('mod', 'mod\RS2ConsoleProbe', $probeRelative)) {
+        $allowed = switch ($branch) {
+            'mod' { 'RS2ConsoleProbe' }
+            'mod\RS2ConsoleProbe' { 'scripts' }
+            default { $probeNames }
+        }
+        foreach ($entry in ([IO.DirectoryInfo]::new((Join-Path $Directory $branch))).EnumerateFileSystemInfos()) {
+            if ($entry.Name -cnotin $allowed) { throw "Unexpected Console Probe asset: $($entry.FullName)" }
+        }
+    }
+    # Setup accepts absent or empty settings. A settings file belongs only at the root.
+    $config = Join-Path $Directory 'config.json'
+    [void](Test-PlainPath $config $false)
+    $locations['config.json'] = [IO.Path]::GetFullPath($config)
+    $appPrefix = [IO.Path]::GetFullPath($app) + [IO.Path]::DirectorySeparatorChar
+
+    $forbidden = @(
+        'hostfxr.dll', 'hostpolicy.dll', 'coreclr.dll',
+        'clrjit.dll', 'System.Private.CoreLib.dll',
+        'Microsoft.ui.xaml.dll', 'Microsoft.WindowsAppRuntime.dll',
+        'onnxruntime.dll', 'DirectML.dll'
+    )
+
+    foreach ($file in ([IO.DirectoryInfo]::new($Directory)).EnumerateFiles(
+        '*', [IO.SearchOption]::AllDirectories
+    )) {
+        if ($file.Name -in $forbidden) {
+            throw "Unexpected bundled runtime or excluded asset: $($file.FullName)"
+        }
+        if ($locations.ContainsKey($file.Name)) {
+            if ($file.FullName -eq $locations[$file.Name]) { continue }
+            throw "Misplaced distribution asset: $($file.FullName)"
+        }
+        if ($file.Extension -in @('.dll', '.exe', '.pri', '.winmd', '.xbf', '.pdb') -and
+            -not $file.FullName.StartsWith($appPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Misplaced distribution asset: $($file.FullName)"
         }
     }
 }
@@ -121,7 +231,7 @@ function Invoke-StagedSelfTest([string]$Directory, [string]$Diagnostics, [ref]$K
         Assert-DirectoryChain $Diagnostics
         $info = [Diagnostics.ProcessStartInfo]::new()
         $info.FileName = Join-Path $Directory 'RS2Monitor.exe'
-        $info.WorkingDirectory = $Directory
+        $info.WorkingDirectory = $Diagnostics
         $info.Arguments = '--self-test'
         $info.UseShellExecute = $false
         $info.EnvironmentVariables.Remove('RS2_TEST_PREVIEW')
@@ -173,9 +283,11 @@ $artifacts = Join-Path $root 'artifacts'
 $marker = Join-Path $artifacts 'build.pending'
 $work = Join-Path $artifacts ('build-' + [Guid]::NewGuid().ToString('N'))
 $publish = Join-Path $work 'publish'
+$staging = Join-Path $work 'staging'
+$stagedExe = Join-Path $staging 'RS2Monitor.exe'
 $backup = Join-Path $work 'previous-dist'
 $oldConfig = Join-Path $dist 'config.json'
-$newConfig = Join-Path $publish 'config.json'
+$newConfig = Join-Path $staging 'config.json'
 $markerStream = $null
 $switchStarted = $false
 $keepSelfTestMarker = $false
@@ -186,7 +298,7 @@ try {
     Assert-DirectoryChain $artifacts
     Assert-NoPendingBuild $marker
     $markerStream = [IO.File]::Open($marker, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::Read)
-    $paths = "Build PID $PID | dist: $dist | staging: $publish | previous dist (if any): $backup"
+    $paths = "Build PID $PID | dist: $dist | staging: $staging | raw publish: $publish | previous dist (if any): $backup"
     $bytes = [Text.Encoding]::UTF8.GetBytes($paths + [Environment]::NewLine)
     $markerStream.Write($bytes, 0, $bytes.Length)
     $markerStream.Flush($true)
@@ -216,32 +328,46 @@ try {
         Assert-DirectoryChain $work
         [void](New-Item -ItemType Directory -Path $publish)
         Assert-DirectoryChain $publish
-        if ([IO.Directory]::GetFileSystemEntries($publish).Length -ne 0) { throw "Staging directory must be empty: $publish" }
-        & $dotnet.Source publish $project -c Release -r win-x64 --self-contained true -p:Platform=x64 "-p:BuildWorkingTreeState=$workingTreeState" -o $publish
+        [void](New-Item -ItemType Directory -Path $staging)
+        Assert-DirectoryChain $staging
+        foreach ($empty in @($publish, $staging)) {
+            if ([IO.Directory]::GetFileSystemEntries($empty).Length -ne 0) { throw "Expected empty directory: $empty" }
+        }
+        & $dotnet.Source publish $project -c Release -r win-x64 --self-contained false -p:WindowsAppSDKSelfContained=false -p:Platform=x64 "-p:BuildWorkingTreeState=$workingTreeState" "-p:DistributionAppHostPath=$stagedExe" -o $publish
         if ($LASTEXITCODE -ne 0) { throw "Publish failed (exit $LASTEXITCODE)." }
     } finally { Pop-Location }
 
     Assert-DirectoryChain $publish
-    Assert-Distribution $publish
-    if (Test-PlainPath $newConfig $false) { throw "Unexpected config.json in fresh publish: $newConfig" }
-    Invoke-StagedSelfTest $publish (Join-Path $work 'self-test-temp') ([ref]$keepSelfTestMarker)
+    Assert-PlainTree $publish
+    Assert-DirectoryChain $staging
+    Assert-PlainTree $staging
+    $app = Join-Path $staging 'app'
+    [void](New-Item -ItemType Directory -Path $app)
+    foreach ($entry in ([IO.DirectoryInfo]::new($publish)).EnumerateFileSystemInfos()) {
+        if ($entry.Name -eq 'RS2Monitor.exe') { continue } # The SDK created the relative host in staging.
+        $destination = if ($entry.Name -in @('RS2Monitor.pri', 'data', 'mod')) { $staging } else { $app }
+        Copy-Item -LiteralPath $entry.FullName -Destination $destination -Recurse -Force
+    }
+    Assert-Distribution $staging
+    if (Test-PlainPath $newConfig $false) { throw "Unexpected config.json in fresh staging: $newConfig" }
+    Invoke-StagedSelfTest $staging (Join-Path $work 'self-test-temp') ([ref]$keepSelfTestMarker)
 
-    Assert-DirectoryChain $publish
+    Assert-DirectoryChain $app
     if ((Test-PlainPath $dist $true) -ne $hadDist -or (Get-ConfigHash $oldConfig) -ne $originalHash) {
         throw 'The previous distribution or config.json changed during the build.'
     }
     $configSource = $oldConfig
     $expectedHash = $originalHash
     if ($null -eq $originalHash) {
-        $configSource = Join-Path $publish 'config.example.json'
+        $configSource = Join-Path $app 'config.example.json'
         $expectedHash = Get-ConfigHash $configSource
     }
     [IO.File]::Copy($configSource, $newConfig, $false)
     if ((Get-ConfigHash $newConfig) -ne $expectedHash) { throw 'Staged config.json hash mismatch.' }
 
     # All move endpoints are fixed children of the repository or this unique work directory.
-    Assert-DirectoryChain $publish
-    Assert-Distribution $publish
+    Assert-DirectoryChain $staging
+    Assert-Distribution $staging
     if (Test-PlainPath $backup $true) { throw "Backup destination already exists: $backup" }
     if ((Test-PlainPath $dist $true) -ne $hadDist) { throw "Distribution changed: $dist" }
     if ($hadDist) { Assert-PlainTree $dist }
@@ -256,10 +382,10 @@ try {
         if ((Get-ConfigHash (Join-Path $backup 'config.json')) -ne $originalHash) {
             throw 'config.json changed while moving the previous distribution.'
         }
-        Assert-DirectoryChain $publish
+        Assert-DirectoryChain $staging
         Assert-MonitorStopped
     }
-    [IO.Directory]::Move($publish, $dist)
+    [IO.Directory]::Move($staging, $dist)
     Assert-DirectoryChain $dist
     Assert-Distribution $dist
     if ((Get-ConfigHash $oldConfig) -ne $expectedHash) { throw 'Final config.json hash mismatch.' }

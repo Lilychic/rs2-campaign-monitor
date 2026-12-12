@@ -31,10 +31,31 @@
                     <Border Padding="10,8" CornerRadius="6" Background="{StaticResource Lavender}">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                             <FontIcon Glyph="&#xE946;" FontSize="16" Foreground="{StaticResource Violet}" VerticalAlignment="Top" />
-                            <TextBlock x:Name="StatusText" Grid.Column="1" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock x:Name="GameText" TextWrapping="Wrap" />
+                                <TextBlock x:Name="StatusText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
                         </Grid>
                     </Border>
                     <Button x:Name="SaveButton" Content="Save and open monitor" Click="SaveClicked" Style="{StaticResource AccentButtonStyle}" />
+                </StackPanel>
+            </Border>
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1" CornerRadius="10" Padding="16">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="UE4SS" FontWeight="SemiBold" />
+                    <TextBlock x:Name="LoaderText" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    <TextBlock Text="Console Probe" FontWeight="SemiBold" />
+                    <TextBlock x:Name="ProbeTextBlock" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Button x:Name="InstallButton" Content="Install" Click="ManageClicked" IsEnabled="False" />
+                        <Button x:Name="UpdateButton" Content="Update" Click="ManageClicked" IsEnabled="False" />
+                        <Button x:Name="UninstallButton" Content="Uninstall" Click="ManageClicked" IsEnabled="False" />
+                    </StackPanel>
+                    <TextBlock Text="Log output settings" FontWeight="SemiBold" />
+                    <TextBlock x:Name="LogText" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    <Button Content="Refresh status" Click="RefreshClicked" />
+                    <TextBlock x:Name="OperationText" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
             </Border>
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="4,0">
