@@ -10,7 +10,7 @@
 - The source build and launch scripts support stable PowerShell 7.6 LTS and later. Other versions receive a warning and execution continues. The source launcher prefers `pwsh.exe` and falls back to Windows PowerShell only if `pwsh.exe` is absent.
 - Migrated Setup and Monitor to a single WinUI 3 project. The light Concept UI groups battle counters and the tracked quest into cards and keeps technical details in a foldout.
 - Added whole-window transparency from 0% to 70% in 5% steps, independent of always-on-top. Each entry to Monitor starts opaque.
-- Publish produces a self-contained .NET 11 and Windows App SDK folder for `win-x64`. The source build tests the staged application before switching `dist`, preserves the bytes of an existing `config.json` and retains the previous distribution.
+- Publish produces a framework-dependent .NET 11 and Windows App SDK 2.7 folder for `win-x64`. The WinUI and Runtime component packages replace the umbrella Windows App SDK reference, removing unused AI, ML, Search, Widgets and DWrite package dependencies. The current source launcher rejects older self-contained distributions. The source build tests the staged application before switching `dist`, preserves the bytes of an existing `config.json` and retains the previous distribution.
 
 ### Provisional development verification
 
@@ -23,7 +23,7 @@ In an isolated development test with PowerShell 7.6.11 and .NET SDK 11.0.100, pr
 
 ### Final validation and limitations
 
-The committed WinUI 3 candidate passed independent code review and follow-up fixes, a clean build and built-in SelfTest, GUI acceptance, and in-game integration testing with UE4SS 3.0.1. The migration was merged into main with the verified source tree preserved. Execution on a machine with neither the SDK nor the required runtimes preinstalled has not been verified. Environment-specific startup issues will be investigated as reported.
+The committed WinUI 3 candidate passed independent code review and follow-up fixes, a clean build and built-in SelfTest, GUI acceptance, and in-game integration testing with UE4SS 3.0.1. The migration was merged into main with the verified source tree preserved. The framework-dependent candidate passed distribution migration under PowerShell 7.6 LTS, configuration preservation, recovery-gate, normal launch, GUI acceptance and live game integration checks. Runtime-only and missing-runtime environment validation remains pending.
 
 ## 1.1.1
 

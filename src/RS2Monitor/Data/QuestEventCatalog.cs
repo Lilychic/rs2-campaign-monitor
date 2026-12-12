@@ -15,8 +15,7 @@ internal sealed class QuestEventCatalog
     {
         try
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "quest-event-index.json");
-            var data = JsonSerializer.Deserialize<QuestEventFile>(File.ReadAllText(path),
+            var data = JsonSerializer.Deserialize<QuestEventFile>(File.ReadAllText(DistributionPaths.QuestEventIndex),
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             return new QuestEventCatalog(data?.Quests ?? new(StringComparer.OrdinalIgnoreCase));
         }
