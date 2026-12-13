@@ -7,23 +7,33 @@
 ### Changes
 
 - Set the supported OS to Windows 11 25H2 x64 (build 26200) and later. Earlier versions are untested and outside support. The technical minimum OS remains undetermined.
-- The source build and launch scripts support stable PowerShell 7.6 LTS and later. Other versions receive a warning and execution continues. The source launcher prefers `pwsh.exe` and falls back to Windows PowerShell only if `pwsh.exe` is absent.
-- Migrated Setup and Monitor to a single WinUI 3 project. The light Concept UI groups battle counters and the tracked quest into cards and keeps technical details in a foldout.
+- Migrated Setup and Monitor from Windows Forms to a single WinUI 3 project. The light Concept UI groups battle counters and the tracked quest into cards and keeps technical details in a foldout.
 - Added whole-window transparency from 0% to 70% in 5% steps, independent of always-on-top. Each entry to Monitor starts opaque.
-- Publish produces a framework-dependent .NET 11 and Windows App SDK 2.7 folder for `win-x64`. The WinUI and Runtime component packages replace the umbrella Windows App SDK reference, removing unused AI, ML, Search, Widgets and DWrite package dependencies. The current source launcher rejects older self-contained distributions. The source build tests the staged application before switching `dist`, preserves the bytes of an existing `config.json` and retains the previous distribution.
+- Adopted framework-dependent, unpackaged distribution targeting .NET 11 and Windows App SDK 2.7 for win-x64. Replaced the umbrella Windows App SDK reference with the WinUI and Runtime component packages, removing unused AI, ML, Search, Widgets and DWrite package dependencies.
+- Reorganized the distribution around the root RS2Monitor.exe, with application dependencies in app, runtime data in data and Console Probe in mod. The public binary package starts directly from the executable and does not require PowerShell or a .NET SDK for ordinary use.
+- Integrated Console Probe installation, update and uninstallation into Setup, including installation-layout detection, status reporting, confirmation, validation, backups and recovery safeguards. UE4SS itself remains a separately installed prerequisite.
+- The source build and launch scripts officially support stable PowerShell 7.6 LTS and later. Unsupported versions receive a warning and execution continues. The source launcher prefers pwsh.exe, falls back to Windows PowerShell only when pwsh.exe is absent, and uses Run.ps1 as its launch path.
+- The source build tests the staged application before switching dist, preserves the bytes of an existing config.json and retains the previous distribution. The source launcher rejects older self-contained distributions.
+- Updated English and Japanese documentation, included applicable third-party license terms and original notices, and added copyright metadata to the application binaries.
+- The final binary ZIP contains 42 product files and 13 user-facing documents. Source files and source-build launchers are distributed separately.
 
-### Provisional development verification
+### Validation
 
-- Product Publish and SelfTest passed. The Concept UI and window transparency changes each passed SelfTest. The desktop GUI smoke test also passed.
-- The initial build was checked in two stages. All 11 distribution checks passed in an isolated environment. The tested source-build environment used Windows PowerShell 5.1 and .NET SDK 11.0.100.
+- The committed WinUI 3 migration passed independent review and follow-up fixes, clean build, integrated SelfTest, GUI acceptance and live integration testing with UE4SS 3.0.1.
+- Earlier development checks covered configuration preservation, distribution migration, recovery gates, launcher shell selection and exit-code propagation.
+- An earlier framework-dependent candidate was tested in a runtime-only VM without a .NET SDK. Missing-runtime guidance and normal Setup startup after runtime installation were confirmed.
+- The final functional candidate passed automated tests, independent review, representative GUI acceptance and live Console Probe loading and capture with official UE4SS 4.0.0.
+- The final distribution build passed the distribution contract tests and integrated SelfTest using PowerShell 7.6.11 and .NET SDK 11.0.100. Build identity, copyright metadata and the hashes of all 28 third-party DLLs were verified.
+- The final ZIP was independently verified against the accepted build and approved documentation. All 55 files matched the expected paths, lengths and SHA-256 hashes, including the original license and notice texts.
 
-### Development validation
+### Compatibility and known limitations
 
-In an isolated development test with PowerShell 7.6.11 and .NET SDK 11.0.100, product Publish and SelfTest passed, with configuration preservation and previous-distribution backup confirmed. Additional warning and recovery-gate checks passed, as did launcher shell-selection and exit-code checks using a stub Run.ps1.
-
-### Final validation and limitations
-
-The committed WinUI 3 candidate passed independent code review and follow-up fixes, a clean build and built-in SelfTest, GUI acceptance, and in-game integration testing with UE4SS 3.0.1. The migration was merged into main with the verified source tree preserved. The framework-dependent candidate passed distribution migration under PowerShell 7.6 LTS, configuration preservation, recovery-gate, normal launch, GUI acceptance and live game integration checks. Runtime-only and missing-runtime environment validation remains pending.
+- The prebuilt package requires .NET 11 Runtime (x64), Windows App Runtime 2.7 (x64), and Visual C++ Redistributable (x64). An x86-64-v2 compatible processor is required.
+- Official UE4SS 4.0.0 is the primary target. Official 3.0.1 remains a secondary compatibility target; equivalent final-candidate live testing is not claimed. Derivative builds are outside scope.
+- Quest coverage remains partial. Monitor does not edit campaign values or save data. Confirmed Console Probe management operations modify the relevant mod files and activation entry.
+- Automatic recovery after forced termination or power loss is not guaranteed. The normal-close suppression behavior during an active management operation was reviewed but was not demonstrated in a controlled live test.
+- The runtime-only VM test used an earlier framework-dependent candidate. It was not repeated with the final packaged binaries.
+- Third-party binary components remain subject to their applicable license terms. See the README, THIRD-PARTY-TERMS.md and THIRD-PARTY-NOTICES.md.
 
 ## 1.1.1
 
